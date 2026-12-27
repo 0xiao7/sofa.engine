@@ -54,6 +54,49 @@ function loadInlinePageScript(records = []) {
   return sandbox;
 }
 
+test('official sync compares exact changed lines without repeating unchanged paragraphs', () => {
+  const page = loadInlinePageScript();
+  const diff = page.changedLineGroups('共同第一段\n舊第二段\n共同第三段', '共同第一段\n新第二段\n共同第三段');
+  assert.equal(JSON.stringify(diff.groups), JSON.stringify([{ before: ['舊第二段'], after: ['新第二段'] }]));
+  assert.equal(JSON.stringify(page.changedLineGroups('甲\r\n乙', '甲\n乙').groups), '[]');
+  assert.equal(JSON.stringify(page.changedLineGroups('甲\n甲\n乙', '甲\n乙').groups), JSON.stringify([{ before: ['甲'], after: [] }]));
+  assert.equal(JSON.stringify(page.changedLineGroups('甲\n乙', '甲\n新\n乙').groups), JSON.stringify([{ before: [], after: ['新'] }]));
+  assert.equal(page.changedLineGroups('甲 ', '甲').groups.length, 1, 'whitespace changes are not silently discarded');
+});
+
+test('official sync detail escapes text, preserves full originals in collapsed disclosures and retains source and review status', () => {
+  const page = loadInlinePageScript();
+  const html = page.officialSyncDetail({
+    changeBefore: '共同\n<script>old</script>', changeAfter: '共同\n<script>new</script>',
+    sourceUrl: 'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340003', examReviewStatus: 'needs_review',
+  });
+  assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /&lt;script&gt;new&lt;\/script&gt;/);
+  assert.equal((html.match(/共同/g) || []).length, 2, 'unchanged text appears only in the two full originals');
+  assert.equal((html.match(/<details>/g) || []).length, 2);
+  assert.doesNotMatch(html, /<details open/);
+  assert.match(html, /解析待核對/);
+  assert.match(html, /https:\/\/law\.moj\.gov\.tw/);
+  assert.match(html, /rel="noopener noreferrer"/);
+  assert.match(read('law-updates.html'), /\.law-text\{white-space:pre-wrap;overflow-wrap:anywhere/);
+});
+
+test('official diff has bounded work and explicit fallback instead of guessing changes', () => {
+  const page = loadInlinePageScript();
+  assert.equal(page.changedLineGroups(Array(401).fill('甲').join('\n'), '乙').bounded, true);
+  assert.equal(page.changedLineGroups('甲'.repeat(100001), '乙').bounded, true);
+  assert.match(page.officialSyncDetail({ changeBefore: Array(401).fill('甲').join('\n'), changeAfter: '乙' }), /未自動比對段落/);
+  assert.match(page.officialSyncDetail({ changeAfter: '乙' }), /前後原文未齊/);
+  assert.match(page.officialSyncDetail({ changeBefore: '甲', changeAfter: '甲' }), /逐行相同/);
+  assert.doesNotMatch(page.officialSyncDetail({ changeBefore: '甲', changeAfter: '乙', sourceUrl: 'javascript:alert(1)' }), /href=/);
+});
+
+test('curated detail layout remains separate from automatic official sync detail', () => {
+  const page = read('law-updates.html');
+  assert.match(page, /record\.status === 'official_synced' \? officialSyncDetail\(record\) : \[/);
+  assert.match(page, /detailBlock\('官方原文節錄', record\.officialExcerpt, true\)/);
+});
+
 async function loadRemoteFeed(response, failure = false) {
   const sandbox = { window: {}, AbortController, setTimeout, clearTimeout,
     fetch: async (url, options) => {
