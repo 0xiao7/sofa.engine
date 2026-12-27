@@ -644,7 +644,7 @@ function recordCard(record) {
         <div class="badges">
           <span class="badge ${escapeHtml(record.impact)}">${escapeHtml(impactLabels[record.impact] || record.impact)}</span>
           <span class="badge">${escapeHtml(statusLabels[record.status] || record.status)}</span>
-          ${record.examReviewStatus === 'needs_review' ? '<span class="badge">考題解析待複核</span>' : ''}
+          ${record.examReviewStatus === 'needs_review' ? '<span class="badge">考題待複核</span>' : ''}
         </div>
       </div>
       <div class="dates">
@@ -724,7 +724,7 @@ function officialSyncDetail(record) {
     comparison,
     fullLawText('展開變動前完整原文', record.changeBefore),
     fullLawText('展開變動後完整原文', record.changeAfter),
-    record.examReviewStatus === 'needs_review' ? detailBlock('解析待核對', '官方原文已同步，題目與解析仍待覆核。') : '',
+    record.examReviewStatus === 'needs_review' ? detailBlock('考題待複核', '考題與考試適用仍待覆核；條文解析狀態請以各條文頁為準。') : '',
     officialUrl ? `<section class="detail-block"><a href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer">查看官方來源</a></section>` : '',
   ].join('');
 }
