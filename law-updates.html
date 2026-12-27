@@ -422,6 +422,11 @@ h1{
   padding-left:12px;
   border-left:3px solid var(--peach);
 }
+.law-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}
+.detail-block summary{cursor:pointer;color:var(--peach);font-weight:600}
+.detail-block details[open] summary{margin-bottom:12px}
+.diff-pair{display:grid;gap:12px;margin-top:12px;min-width:0}
+.diff-pair h4{margin:0 0 6px;font-size:13px;color:var(--cream-2)}
 @media (max-width:880px){
   .page-head,.content-grid{grid-template-columns:1fr}
   .checked{text-align:left}
@@ -673,6 +678,57 @@ function detailBlock(title, body, quote = false) {
   return `<section class="detail-block"><h3>${escapeHtml(title)}</h3><${tag}>${escapeHtml(body)}</${tag}></section>`;
 }
 
+// Exact line comparison only: no interpretation of legal effect.
+function changedLineGroups(before, after) {
+  if (typeof before !== 'string' || typeof after !== 'string' || !before || !after) return { unavailable: true, groups: [] };
+  const oldLines = before.split(/\r\n|\n|\r/);
+  const newLines = after.split(/\r\n|\n|\r/);
+  if (oldLines.length > 400 || newLines.length > 400 || before.length > 100000 || after.length > 100000) return { bounded: true, groups: [] };
+  const lengths = Array.from({ length: oldLines.length + 1 }, () => new Uint16Array(newLines.length + 1));
+  for (let i = oldLines.length - 1; i >= 0; i--) {
+    for (let j = newLines.length - 1; j >= 0; j--) {
+      lengths[i][j] = oldLines[i] === newLines[j] ? lengths[i + 1][j + 1] + 1 : Math.max(lengths[i + 1][j], lengths[i][j + 1]);
+    }
+  }
+  const groups = [];
+  let i = 0, j = 0, group = null;
+  while (i < oldLines.length || j < newLines.length) {
+    if (i < oldLines.length && j < newLines.length && oldLines[i] === newLines[j]) {
+      if (group) { groups.push(group); group = null; }
+      i++; j++;
+    } else {
+      if (!group) group = { before: [], after: [] };
+      if (i < oldLines.length && (j === newLines.length || lengths[i + 1][j] >= lengths[i][j + 1])) group.before.push(oldLines[i++]);
+      else group.after.push(newLines[j++]);
+    }
+  }
+  if (group) groups.push(group);
+  return { groups };
+}
+
+function fullLawText(label, text) {
+  if (typeof text !== 'string' || !text) return detailBlock(label, '尚未取得，請核對官方來源。');
+  return `<section class="detail-block"><details><summary>${escapeHtml(label)}</summary><p class="law-text">${escapeHtml(text)}</p></details></section>`;
+}
+
+function officialSyncDetail(record) {
+  const diff = changedLineGroups(record.changeBefore, record.changeAfter);
+  let comparison;
+  if (diff.bounded) comparison = detailBlock('異動段落', '原文較長，未自動比對段落。請展開完整前後原文核對；此處不推測差異。');
+  else if (diff.unavailable) comparison = detailBlock('異動段落', '前後原文未齊，無法自動比對。請核對完整原文與官方來源。');
+  else if (!diff.groups.length) comparison = detailBlock('異動段落', '前後原文逐行相同，未辨識到文字異動；不代表法律適用已完成覆核。');
+  else comparison = diff.groups.map((group, index) => `<section class="detail-block"><h3>異動段落 ${index + 1}</h3><div class="diff-pair"><div><h4>變動前</h4><p class="law-text">${escapeHtml(group.before.length ? group.before.join('\n') : '（此處無舊段落）')}</p></div><div><h4>變動後</h4><p class="law-text">${escapeHtml(group.after.length ? group.after.join('\n') : '（此處無新段落）')}</p></div></div></section>`).join('');
+  const officialUrl = safeOfficialUrl(record.sourceUrl);
+  return [
+    detailBlock('比對說明', '以下僅依前後原文逐行比對文字，不解讀修法效果。'),
+    comparison,
+    fullLawText('展開變動前完整原文', record.changeBefore),
+    fullLawText('展開變動後完整原文', record.changeAfter),
+    record.examReviewStatus === 'needs_review' ? detailBlock('解析待核對', '官方原文已同步，題目與解析仍待覆核。') : '',
+    officialUrl ? `<section class="detail-block"><a href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer">查看官方來源</a></section>` : '',
+  ].join('');
+}
+
 function openDetail(recordId) {
   const record = (data.records || []).find((item) => item.id === recordId);
   if (!record) return;
@@ -680,9 +736,11 @@ function openDetail(recordId) {
   document.getElementById('detailTitle').textContent = `${record.law} ${record.section || ''}`.trim();
   document.getElementById('detailSection').textContent = `${statusLabels[record.status] || record.status} · ${impactLabels[record.impact] || record.impact}影響`;
   document.getElementById('detailBody').innerHTML = [
-    detailBlock('官方原文節錄', record.officialExcerpt, true),
-    detailBlock('改了什麼', record.changeAfter),
-    detailBlock('原本容易誤判', record.changeBefore),
+    record.status === 'official_synced' ? officialSyncDetail(record) : [
+      detailBlock('官方原文節錄', record.officialExcerpt, true),
+      detailBlock('改了什麼', record.changeAfter),
+      detailBlock('原本容易誤判', record.changeBefore),
+    ].join(''),
     detailBlock('為什麼影響考題', record.whyItMatters),
     detailBlock('SoFa 怎麼處理', record.sofaAction),
     detailBlock('但書', '本頁是備考整理，非法律意見；新法剛上路可能還有函釋、過渡規定、實務見解或命題口徑尚未穩定，仍以官方原文為準。'),
