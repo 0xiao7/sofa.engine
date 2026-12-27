@@ -23,7 +23,7 @@ test('walkthrough plays the verified real product video inline', () => {
 test('walkthrough copy stays specific, Taiwanese, and evidence-backed', () => {
   const section = html.match(/<section class="walkthrough-stage"[\s\S]*?<\/section>/)?.[0] || '';
   assert.match(section, /記帳士國考/);
-  assert.match(section, /25\.88 秒真實操作/);
+  assert.match(section, /看一題的實際作答、正誤結果與法條解析/);
   assert.match(section, /實際作答/);
   assert.match(section, /法條解析/);
   assert.doesNotMatch(section, /通過率|視頻|鼠標|登陸/);

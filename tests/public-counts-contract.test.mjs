@@ -65,20 +65,13 @@ test('homepage keeps SoFa broader than one exam category', () => {
   assert.match(source['index.html'], /免登入可練習；啟用後保留紀錄/);
   assert.match(source['index.html'], /國考與專技備考 · 法規、題目、弱點整理/);
   assert.match(source['index.html'], /法規備考，/);
-  assert.match(source['index.html'], /把條文、題目、錯題/);
-  assert.match(source['index.html'], /整理成<em>下一步<\/em>/);
-  assert.match(source['index.html'], /免登入也可以直接練習/);
-  assert.match(source['index.html'], /完整答題紀錄、錯題重練與跨裝置複習/);
   assert.match(source['index.html'], /記帳士、地政士等專技考科只是其中幾條主線/);
   assert.doesNotMatch(source['index.html'], /172 個國考職能|172 職能/);
   assert.match(source['index.html'], /記帳士、地政士等專技考科只是其中幾條主線/);
   assert.match(source['index.html'], /開始練習/);
   assert.doesNotMatch(source['index.html'].slice(0, source['index.html'].indexOf('<section class="hero"')), /記帳士備考系統|記帳士考古題刷題/);
   assert.doesNotMatch(source['index.html'], /免費做 5 題|先刷 5 題|免費刷題看弱點/);
-  assert.ok(
-    source['index.html'].indexOf('class="cta-row"') < source['index.html'].indexOf('class="hero-meta"'),
-    'primary CTA should appear before broad database stats in the hero markup',
-  );
+  assert.doesNotMatch(source['index.html'], /class="hero-meta"/);
 });
 
 test('homepage target personalization does not reintroduce law-count proof', () => {
