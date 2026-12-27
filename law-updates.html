@@ -455,33 +455,35 @@ h1{
     <div>
       <p class="eyebrow">PUBLIC LAW UPDATES</p>
       <h1 id="page-title">法規更新紀錄</h1>
-      <p class="lead">政府資料按日期排序，SoFa 按考科、影響與備考用途整理，讓舊題與現行法的落差更容易被看見。</p>
+      <p class="lead">追蹤記帳士範圍的官方條文異動。官方原文同步與考題解析複核分開顯示，先確認條文版本，再判斷舊題適用年度。</p>
     </div>
     <div class="checked">
-      <span>最後整理</span>
+      <span>最近成功檢查</span>
       <strong id="lastChecked">--</strong>
     </div>
   </section>
+  <p id="feedStatus" role="status" aria-live="polite">正在取得更新紀錄…</p>
+  <p id="monitorSummary"></p>
 
   <section class="summary" aria-label="更新摘要">
     <div class="stat">
-      <div class="label">追蹤筆數</div>
-      <div class="value" id="totalCount">0</div>
-      <div class="hint">公開更新紀錄</div>
+      <div class="label">官方原文更新</div>
+      <div class="value" id="totalCount">--</div>
+      <div class="hint">已完成同步的紀錄</div>
     </div>
     <div class="stat">
       <div class="label">高影響</div>
-      <div class="value" id="highCount">0</div>
+      <div class="value" id="highCount">--</div>
       <div class="hint">優先複核考題</div>
     </div>
     <div class="stat">
       <div class="label">考題複核</div>
-      <div class="value" id="reviewCount">0</div>
+      <div class="value" id="reviewCount">--</div>
       <div class="hint">需比對舊題答案</div>
     </div>
     <div class="stat">
       <div class="label">涉及範圍</div>
-      <div class="value" id="examCount">0</div>
+      <div class="value" id="examCount">--</div>
       <div class="hint">本頁已公開整理</div>
     </div>
   </section>
@@ -505,7 +507,7 @@ h1{
     <div class="records" id="records" aria-live="polite"></div>
     <aside class="method">
       <h2>整理方法</h2>
-      <p>SoFa 先追蹤政府公開法規資料，再把更新依考科、考試影響與備考用途整理成可讀紀錄。</p>
+      <p>自動比對官方原文並保留更新紀錄。施行日期、適用年度及考題解析有待確認時，會另外標示。</p>
       <p>本頁只列已公開整理的更新範圍，不代表 SoFa 支援考科的完整清單。</p>
       <p class="caveat">但書：本頁是備考整理，非法律意見；新法剛上路可能還有函釋、過渡規定、實務見解或命題口徑尚未穩定，仍以官方原文為準。</p>
       <ol id="methodList"></ol>
@@ -528,19 +530,20 @@ h1{
 
 <script src="law-updates-data.js"></script>
 <script>
-const data = window.SOFA_LAW_UPDATES || { lastChecked: '', method: [], records: [] };
+let data = window.SOFA_LAW_UPDATES || { lastChecked: null, method: [], records: [], feedStatus: 'loading' };
 const state = { exam: 'all', impact: 'all', status: 'all' };
 const impactLabels = { all: '全部', high: '高', medium: '中', low: '低', watch: '觀察' };
 const statusLabels = {
   all: '全部',
   synced: '已同步',
+  official_synced: '官方原文已同步',
   analysis_updated: '解析已更新',
   exam_review: '考題複核',
   watching: '觀察中',
   not_relevant: '暫無影響'
 };
 const impactRank = { high: 0, medium: 1, watch: 2, low: 3 };
-const statusRank = { exam_review: 0, analysis_updated: 1, synced: 2, watching: 3, not_relevant: 4 };
+const statusRank = { exam_review: 0, analysis_updated: 1, official_synced: 2, synced: 2, watching: 3, not_relevant: 4 };
 
 function escapeHtml(value) {
   return String(value || '').replace(/[&<>"']/g, (char) => ({
@@ -556,9 +559,9 @@ function sortRecords(records) {
   return [...records].sort((a, b) => {
     const byImpact = (impactRank[a.impact] ?? 99) - (impactRank[b.impact] ?? 99);
     if (byImpact) return byImpact;
-    const byStatus = (statusRank[a.status] ?? 99) - (statusRank[b.status] ?? 99);
+    const byStatus = (statusRank[a.examReviewStatus === 'needs_review' ? 'exam_review' : a.status] ?? 99) - (statusRank[b.examReviewStatus === 'needs_review' ? 'exam_review' : b.status] ?? 99);
     if (byStatus) return byStatus;
-    const byGovernmentDate = String(b.governmentDate).localeCompare(String(a.governmentDate));
+    const byGovernmentDate = String(b.officialRevisionDate || b.governmentDate || '').localeCompare(String(a.officialRevisionDate || a.governmentDate || ''));
     return byGovernmentDate || String(b.detectedDate).localeCompare(String(a.detectedDate));
   });
 }
@@ -569,11 +572,23 @@ function uniqueExams(records) {
 
 function setSummary(records) {
   const exams = uniqueExams(records);
-  document.getElementById('lastChecked').textContent = data.lastChecked || '--';
-  document.getElementById('totalCount').textContent = records.length;
-  document.getElementById('highCount').textContent = records.filter((record) => record.impact === 'high').length;
-  document.getElementById('reviewCount').textContent = records.filter((record) => record.status === 'exam_review').length;
-  document.getElementById('examCount').textContent = exams.length;
+  const available = ['ok', 'partial'].includes(data.feedStatus);
+  document.getElementById('lastChecked').textContent = data.lastChecked || '尚未確認';
+  document.getElementById('totalCount').textContent = available ? records.length : '--';
+  document.getElementById('highCount').textContent = available ? records.filter((record) => record.impact === 'high').length : '--';
+  document.getElementById('reviewCount').textContent = available ? records.filter((record) => record.examReviewStatus === 'needs_review' || record.status === 'exam_review').length : '--';
+  document.getElementById('examCount').textContent = available ? exams.length : '--';
+  const messages = {
+    loading: '正在取得更新紀錄…',
+    ok: '已取得官方原文同步紀錄。考題與解析的複核狀態另列。',
+    partial: '部分法規尚未完成檢查；已完成的紀錄可先查看。',
+    unavailable: '目前無法確認最新更新，請先查看官方原文。這不代表沒有修法。'
+  };
+  document.getElementById('feedStatus').textContent = messages[data.feedStatus] || messages.unavailable;
+  const monitor = data.monitor || {};
+  document.getElementById('monitorSummary').textContent = available
+    ? `追蹤 ${monitor.tracked ?? '未確認'} 部／最近成功檢查 ${monitor.succeeded ?? '未確認'} 部；未完成 ${Number(monitor.failed || 0) + Number(monitor.missingIdentity || 0)} 部。下次檢查：${monitor.nextRunDate || '待確認'}。`
+    : '';
 }
 
 function createButton(group, value, label) {
@@ -602,15 +617,16 @@ function filteredRecords(records) {
   return records.filter((record) => {
     const matchesExam = state.exam === 'all' || (record.examCategories || []).includes(state.exam);
     const matchesImpact = state.impact === 'all' || record.impact === state.impact;
-    const matchesStatus = state.status === 'all' || record.status === state.status;
+    const matchesStatus = state.status === 'all' || record.status === state.status || (state.status === 'exam_review' && record.examReviewStatus === 'needs_review');
     return matchesExam && matchesImpact && matchesStatus;
   });
 }
 
 function recordCard(record) {
   const exams = (record.examCategories || []).map((exam) => `<span class="chip">${escapeHtml(exam)}</span>`).join('');
-  const source = record.sourceUrl
-    ? `<a class="source" href="${escapeHtml(record.sourceUrl)}" target="_blank" rel="noopener">${escapeHtml(record.sourceLabel)}</a>`
+  const officialUrl = safeOfficialUrl(record.sourceUrl);
+  const source = officialUrl
+    ? `<a class="source" href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener">${escapeHtml(record.sourceLabel)}</a>`
     : `<span class="source">${escapeHtml(record.sourceLabel)}</span>`;
   return `
     <article class="card">
@@ -622,21 +638,32 @@ function recordCard(record) {
         <div class="badges">
           <span class="badge ${escapeHtml(record.impact)}">${escapeHtml(impactLabels[record.impact] || record.impact)}</span>
           <span class="badge">${escapeHtml(statusLabels[record.status] || record.status)}</span>
+          ${record.examReviewStatus === 'needs_review' ? '<span class="badge">考題解析待複核</span>' : ''}
         </div>
       </div>
       <div class="dates">
-        <span>政府日期 <strong>${escapeHtml(record.governmentDate)}</strong></span>
-        <span>SoFa 整理 <strong>${escapeHtml(record.detectedDate)}</strong></span>
+        <span>官方版本 <strong>${escapeHtml(record.officialRevisionDate || '待確認')}</strong></span>
+        <span>公布 <strong>${escapeHtml(record.promulgatedDate || '待確認')}</strong></span>
+        <span>施行 <strong>${escapeHtml(record.effectiveDate || '待確認')}</strong></span>
+        <span>本站同步 <strong>${escapeHtml(record.detectedDate || '待確認')}</strong></span>
       </div>
       <p class="summary-text">${escapeHtml(record.summary)}</p>
       <p class="study-action">${escapeHtml(record.studyAction)}</p>
       <div class="chip-list">${exams}</div>
       <div class="card-actions">
-        <button class="detail-btn" type="button" data-detail-id="${escapeHtml(record.id)}" onclick="openDetail('${escapeHtml(record.id)}')">查看差異</button>
+        <button class="detail-btn" type="button" data-detail-id="${escapeHtml(record.id)}">查看差異</button>
         ${source}
       </div>
     </article>
   `;
+}
+
+function safeOfficialUrl(value) {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    return url.protocol === 'https:' && ['moj.gov.tw', 'mof.gov.tw', 'moex.gov.tw', 'nat.gov.tw'].some((domain) => host === domain || host.endsWith('.' + domain)) ? url.href : '';
+  } catch (_) { return ''; }
 }
 
 function detailBlock(title, body, quote = false) {
@@ -670,7 +697,8 @@ function renderRecords(records) {
   const list = document.getElementById('records');
   const visible = filteredRecords(sortRecords(records));
   if (!visible.length) {
-    list.innerHTML = '<div class="empty">目前沒有符合篩選條件的法規更新。</div>';
+    const known = ['ok', 'partial'].includes(data.feedStatus);
+    list.innerHTML = `<div class="empty">${known ? '目前沒有符合篩選條件的已同步紀錄。這不代表期間內沒有修法。' : '更新紀錄尚未取得，請稍後再試。'}</div>`;
     return;
   }
   list.innerHTML = visible.map(recordCard).join('');
@@ -696,8 +724,15 @@ document.getElementById('detailDialog').addEventListener('click', (event) => {
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') closeDetail();
 });
+document.getElementById('records').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-detail-id]');
+  if (button) openDetail(button.dataset.detailId);
+});
 
 render();
+if (window.SOFA_LAW_UPDATES_READY) {
+  window.SOFA_LAW_UPDATES_READY.then((feed) => { data = feed; render(); });
+}
 </script>
 </body>
 </html>
