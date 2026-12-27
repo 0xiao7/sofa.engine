@@ -1,87 +1,32 @@
+// Public, read-only feed. Never substitute historical examples for live updates.
 window.SOFA_LAW_UPDATES = {
-  lastChecked: '2026-06-23',
-  method: [
-    '追蹤政府公開法規資料',
-    '依考科重新分類',
-    '標記考試影響程度',
-    '追蹤高影響更新',
-  ],
-  records: [
-    {
-      id: 'income-tax-act-17-rent-deduction',
-      law: '所得稅法',
-      section: '第 17 條',
-      examCategories: ['記帳士', '稅務相關法規概要', '財稅行政'],
-      governmentDate: '2024-01-01',
-      detectedDate: '2026-06-22',
-      impact: 'high',
-      status: 'exam_review',
-      summary: '房屋租金支出由列舉扣除改列特別扣除，會影響舊題選項判讀。',
-      studyAction: '遇到 113 年以前題目，先看 SoFa 的現行法註記，不要只背舊官方答案。',
-      officialExcerpt: '房屋租金支出特別扣除：自中華民國一百十三年一月一日起，納稅義務人、配偶及受扶養直系親屬在中華民國境內租屋供自住且非供營業或執行業務使用者，其所支付之租金減除接受政府補助部分，每一申報戶每年扣除數額以十八萬元為限。',
-      changeBefore: '舊題多把租金放在列舉扣除脈絡，解題時容易沿用舊年度的扣除項目分類。',
-      changeAfter: '現行法把房屋租金支出列為特別扣除，且自 113 年 1 月 1 日起適用，每戶每年以 18 萬元為限。',
-      whyItMatters: '如果題目問的是現行綜合所得稅扣除額，分類錯了就會連帶影響選項判讀。',
-      sofaAction: 'SoFa 對這類舊題標記現行法註記，提醒先判斷題目年度，再看官方答案是否已過時。',
-      sourceLabel: '全國法規資料庫',
-      sourceUrl: 'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340003',
-    },
-    {
-      id: 'tax-collection-act-28-refund-period',
-      law: '稅捐稽徵法',
-      section: '第 28 條',
-      examCategories: ['記帳士', '稅務相關法規概要', '財稅行政'],
-      governmentDate: '2021-11-30',
-      detectedDate: '2026-06-22',
-      impact: 'high',
-      status: 'analysis_updated',
-      summary: '退稅年限規則曾修正，舊官方答案可能與現行法判斷不同。',
-      studyAction: '練舊年度稅法題時，優先看 SoFa 的新舊答案差異提示與修法備註。',
-      officialExcerpt: '因適用法令、認定事實、計算或其他原因之錯誤，致溢繳稅款者，納稅義務人得自繳納之日起十年內提出具體證明，申請退還；屆期未申請者，不得再行申請。',
-      changeBefore: '舊年度題目可能仍停在修正前的退稅年限或不同類型錯誤的判斷方式。',
-      changeAfter: '現行條文把一般錯誤溢繳的申請退還期間寫成自繳納日起 10 年，政府機關可歸責錯誤另有 15 年消滅期間。',
-      whyItMatters: '稅捐稽徵法常用年限設計選項，年限一改，舊答案就可能不再適用。',
-      sofaAction: 'SoFa 會把這類題目放進新舊答案差異檢查，並在解析裡提醒要以現行法或題目指定年度為準。',
-      sourceLabel: '全國法規資料庫',
-      sourceUrl: 'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340001',
-    },
-    {
-      id: 'national-land-planning-act-45-zoning-map',
-      law: '國土計畫法',
-      section: '第 45 條',
-      examCategories: ['地政士', '土地法與土地相關稅法概要', '不動產經紀人'],
-      governmentDate: '2020-04-21',
-      detectedDate: '2026-06-22',
-      impact: 'high',
-      status: 'exam_review',
-      summary: '國土功能分區圖公告期限曾由四年改為十年，舊題可能失準。',
-      studyAction: '看到舊題選項仍寫四年時，要以現行十年規定重新判讀。',
-      officialExcerpt: '直轄市、縣（市）主管機關應於全國國土計畫公告實施後三年內，依中央主管機關指定之日期，一併公告實施直轄市、縣（市）國土計畫；並於直轄市、縣（市）國土計畫公告實施後十年內，依中央主管機關指定之日期，一併公告國土功能分區圖。',
-      changeBefore: '舊題常見選項仍寫國土功能分區圖公告期限為 4 年。',
-      changeAfter: '現行法文字是直轄市、縣（市）國土計畫公告實施後 10 年內公告國土功能分區圖。',
-      whyItMatters: '地政士與不動產相關考科常直接考期限；數字從 4 年改成 10 年會讓舊選項失準。',
-      sofaAction: 'SoFa 將這類年度差異列為考題複核，讓舊題練習時顯示修法提醒。',
-      sourceLabel: '全國法規資料庫',
-      sourceUrl: 'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0070230',
-    },
-    {
-      id: 'building-technical-rules-scope-watch',
-      law: '建築技術規則',
-      section: '設計施工編 / 設備編',
-      examCategories: ['其他追蹤中'],
-      governmentDate: '2026-06-22',
-      detectedDate: '2026-06-23',
-      impact: 'watch',
-      status: 'watching',
-      summary: 'SoFa 已標記目前只收總則編，其他編章需在下批正式法庫擴充時判斷。',
-      studyAction: '非目前主科優先項；若你的考科用到建築技術規則，先以政府原文為準。',
-      officialExcerpt: '建築技術規則包含多個編章；SoFa 目前先標記收錄範圍與後續擴充優先序。',
-      changeBefore: '目前 SoFa 法庫只處理已納入的主要編章，未把所有建築技術規則編章視為主科高優先資料。',
-      changeAfter: '後續擴充時會依考科需求判斷是否補入設計施工編、設備編等編章。',
-      whyItMatters: '這類不是所有主科都會用到，先公開標記追蹤狀態，比把未審資料混入題庫更安全。',
-      sofaAction: 'SoFa 先列為觀察中，將依考科需求逐步補齊。',
-      sourceLabel: '全國法規資料庫',
-      sourceUrl: 'https://law.moj.gov.tw/',
-    },
-  ],
+  schemaVersion: 1, feedStatus: 'loading', lastChecked: null,
+  monitor: {}, method: [], records: []
 };
+window.SOFA_LAW_UPDATES_READY = (async () => {
+  if (typeof fetch !== 'function') {
+    window.SOFA_LAW_UPDATES.feedStatus = 'unavailable';
+    return window.SOFA_LAW_UPDATES;
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
+  try {
+    const response = await fetch('https://sofa-engine-api.onrender.com/api/law-updates', {
+      method: 'GET', credentials: 'omit', signal: controller.signal,
+      headers: { Accept: 'application/json' }
+    });
+    if (!response.ok) throw new Error('feed unavailable');
+    const data = await response.json();
+    if (data.schemaVersion !== 1 || !Array.isArray(data.records) ||
+        !['ok', 'partial', 'unavailable'].includes(data.feedStatus)) {
+      throw new Error('invalid public feed');
+    }
+    window.SOFA_LAW_UPDATES = data;
+  } catch (_) {
+    // A failed request is unknown, never a new successful check or zero changes.
+    window.SOFA_LAW_UPDATES.feedStatus = 'unavailable';
+  } finally {
+    clearTimeout(timer);
+  }
+  return window.SOFA_LAW_UPDATES;
+})();

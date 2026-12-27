@@ -39,7 +39,7 @@ function loadInlinePageScript(records = []) {
     replaceChildren() {},
   });
   const sandbox = {
-    window: {},
+    window: {}, URL,
     document: {
       getElementById(id) {
         if (!elements.has(id)) elements.set(id, element());
@@ -49,50 +49,57 @@ function loadInlinePageScript(records = []) {
       addEventListener() {},
     },
   };
-  sandbox.window.SOFA_LAW_UPDATES = { lastChecked: '2026-06-23', method: [], records };
+  sandbox.window.SOFA_LAW_UPDATES = { lastChecked: '2026-12-21', feedStatus: 'ok', method: [], records };
   vm.runInNewContext(inlineScript, sandbox, { filename: 'law-updates.html' });
   return sandbox;
 }
 
-test('public law updates data exists and exposes required top-level shape', () => {
-  const data = loadData();
-  assert.equal(typeof data.lastChecked, 'string');
-  assert.match(data.lastChecked, /^\d{4}-\d{2}-\d{2}$/);
-  assert.ok(Array.isArray(data.records));
-  assert.ok(data.records.length >= 3);
+async function loadRemoteFeed(response, failure = false) {
+  const sandbox = { window: {}, AbortController, setTimeout, clearTimeout,
+    fetch: async (url, options) => {
+      assert.equal(url, 'https://sofa-engine-api.onrender.com/api/law-updates');
+      assert.equal(options.credentials, 'omit');
+      assert.equal(options.method, 'GET');
+      if (failure) throw new Error('offline');
+      return { ok: true, json: async () => response };
+    }
+  };
+  vm.runInNewContext(read('law-updates-data.js'), sandbox);
+  return await sandbox.window.SOFA_LAW_UPDATES_READY;
+}
+
+test('public feed preserves the actual last check and separates official sync from exam review', async () => {
+  const fixture = { schemaVersion: 1, feedStatus: 'partial', lastChecked: '2026-12-21',
+    monitor: { tracked: 33, succeeded: 31, missingIdentity: 2 }, method: [],
+    records: [{ id: 'public-hash', law: '所得稅法', section: '第17條',
+      status: 'official_synced', examReviewStatus: 'needs_review',
+      promulgatedDate: '2026-09-11', effectiveDate: null }] };
+  const data = await loadRemoteFeed(fixture);
+  assert.equal(data.lastChecked, '2026-12-21');
+  assert.equal(data.records[0].status, 'official_synced');
+  assert.equal(data.records[0].examReviewStatus, 'needs_review');
+  assert.equal(data.records[0].effectiveDate, null);
+  assert.equal(data.monitor.missingIdentity, 2);
 });
 
-test('each public law update record has the curated fields only', () => {
-  const allowedImpact = new Set(['high', 'medium', 'low', 'watch']);
-  const allowedStatus = new Set(['synced', 'analysis_updated', 'exam_review', 'watching', 'not_relevant']);
-  const forbiddenKeys = new Set(['task_id', 'run_id', 'monitor_task_id', 'monitor_run_id', 'notion_page_id', 'supabase_id', 'admin_note']);
-  const data = loadData();
-
-  for (const record of data.records) {
-    for (const key of ['id', 'law', 'examCategories', 'governmentDate', 'detectedDate', 'impact', 'status', 'summary', 'studyAction', 'sourceLabel']) {
-      assert.ok(record[key], `${record.id || '<missing id>'} missing ${key}`);
-    }
-    assert.ok(Array.isArray(record.examCategories), `${record.id} examCategories must be an array`);
-    assert.ok(record.examCategories.length > 0, `${record.id} needs at least one exam category`);
-    assert.ok(allowedImpact.has(record.impact), `${record.id} invalid impact ${record.impact}`);
-    assert.ok(allowedStatus.has(record.status), `${record.id} invalid status ${record.status}`);
-    for (const forbidden of forbiddenKeys) {
-      assert.equal(Object.hasOwn(record, forbidden), false, `${record.id} leaks ${forbidden}`);
-    }
+test('offline or invalid feed never invents a successful check or static update examples', async () => {
+  for (const data of [await loadRemoteFeed({}, true), await loadRemoteFeed({ records: [] })]) {
+    assert.equal(data.feedStatus, 'unavailable');
+    assert.equal(data.lastChecked, null);
+    assert.equal(data.records.length, 0);
   }
+  const source = read('law-updates-data.js');
+  assert.doesNotMatch(source, /2026-06-23|income-tax-act-17-rent-deduction/);
+  assert.doesNotMatch(source, /new Date/);
 });
 
-test('high impact public records include click-through detail copy', () => {
-  const data = loadData();
-  const highImpactRecords = data.records.filter((record) => record.impact === 'high');
-  assert.ok(highImpactRecords.length > 0, 'needs high impact records to explain');
-
-  for (const record of highImpactRecords) {
-    for (const key of ['officialExcerpt', 'changeBefore', 'changeAfter', 'whyItMatters', 'sofaAction']) {
-      assert.equal(typeof record[key], 'string', `${record.id} missing ${key}`);
-      assert.ok(record[key].length >= 8, `${record.id} ${key} is too terse`);
-    }
+test('source links accept official HTTPS hosts and reject executable or lookalike URLs', () => {
+  const sandbox = loadInlinePageScript();
+  for (const url of ['javascript:alert(1)', 'https://mof.gov.tw.evil.example/a', 'http://law.moj.gov.tw/a']) {
+    assert.equal(sandbox.safeOfficialUrl(url), '');
   }
+  assert.equal(sandbox.safeOfficialUrl('https://law-out.mof.gov.tw/LawContent.aspx?id=FL005935'),
+    'https://law-out.mof.gov.tw/LawContent.aspx?id=FL005935');
 });
 
 test('public page offers a clickable detail view for law update differences', () => {
