@@ -817,7 +817,6 @@
       <div class="ck-stats">
         <div class="s"><div class="v">錯題</div><div class="k">SAVE TRAIL</div></div>
         <div class="s"><div class="v">弱點</div><div class="k">NEXT REVIEW</div></div>
-        <div class="s"><div class="v" id="ck-exam-days">—<em>d</em></div><div class="k">UNTIL EXAM</div></div>
       </div>
       <div>© 2026 · <b>SOFA ENGINE</b> · v1.3.0</div>
     </div>
@@ -942,7 +941,7 @@
             <span class="ic">@</span>
             <input id="ck-email-input" type="email" autocomplete="email" inputmode="email" placeholder="your@email.com" />
           </div>
-          <div class="field-hint" id="ck-email-hint">付款後序號寄到這裡；登入後可接回錯題、弱點與今日複習。</div>
+          <div class="field-hint" id="ck-email-hint">付款驗證後會嘗試寄送登入資料；續費沿用原序號。未收到請檢查垃圾郵件，或聯絡 hi@sofaengine.org，勿重複付款。</div>
         </div>
       </div>
 
@@ -988,7 +987,7 @@
 
         <div class="legal">
           <div class="legal-title">退費、考後回饋與付款安全</div>
-          <p><span class="ix">§ 01</span>SoFa 為非以有形媒介提供的數位內容與線上服務；購買前請確認方案內容與退費條件。<b>序號寄出後 30 日內須啟用</b>，逾期序號失效。</p>
+          <p><span class="ix">§ 01</span>SoFa 為非以有形媒介提供的數位內容與線上服務；購買前請確認方案內容與退費條件。權益期限依購買方案與會員中心顯示；付款確認後依流程取得序號。</p>
           <p><span class="ix">§ 02</span><b>考後回饋</b>——SoFa 不承諾考試結果；付費序號本人通過對應考試後，可依條件申請實付金額 <b>30%</b> 或 <b>40%</b> 回饋。完整規則見服務條款。</p>
           <p><span class="ix">§ 03</span>付款由<b>綠界科技 ECPay</b>處理，SoFa Engine 不接觸、不儲存你的信用卡資訊。</p>
         </div>
@@ -1133,19 +1132,13 @@
     emailEl.focus();
   }
 
-  // ── 動態考試倒數（左側面板）：依 target 顯示，未設定考期不套記帳士 ──────
-  (function(){
-    const api = window.SoFaExamTargets;
-    if(!api) return;
-    api.renderCountdown({ days: '#ck-exam-days', htmlDays: '<em>d</em>', emptyDaysText: '—' });
-  })();
 
   const PLAN_TEXT = {
     "月費": "月訂閱 · 30 天",
     "到考日": "到考日方案 · 讀到考試日",
     "季費": "季訂閱 · 90 天"
   };
-  const DEFAULT_HINT = "付款後序號寄到這裡；登入後可接回錯題、弱點與今日複習。";
+  const DEFAULT_HINT = "付款驗證後會嘗試寄送登入資料；續費沿用原序號。未收到請檢查垃圾郵件，或聯絡 hi@sofaengine.org，勿重複付款。";
 
   function checkoutExamTargetStateLabel(state){
     if(!state) return "狀態未確認";
