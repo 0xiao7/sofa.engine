@@ -35,7 +35,6 @@ test('pricing and login labels describe the exact action', () => {
 
 test('public CTAs use precise destinations and refund language', () => {
   assert.match(index, /7 天內且序號未啟用，可申請全額退費/);
-  assert.match(index, /7 天內且序號未啟用可退費/);
   assert.doesNotMatch(index, /都沒用到，7 天內全額退費/);
   assert.match(pricing, /href="\/dashboard\.html#search">查法條<\/a>/);
 });

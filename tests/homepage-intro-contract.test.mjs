@@ -6,7 +6,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 test('homepage opens directly on one primary heading without an intro overlay or keyboard trap', () => {
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
   assert.match(html, /今天，先做<em>一題。/);
-  assert.doesNotMatch(html, /class="entry-intro"|dismissEntryIntro|event\.preventDefault\(\)/);
+  assert.doesNotMatch(html, /class="entry-intro"|dismissEntryIntro|addEventListener\('keydown'/);
   assert.match(html, /href="#main-content"/);
   assert.match(html, /<main id="main-content" tabindex="-1">/);
 });

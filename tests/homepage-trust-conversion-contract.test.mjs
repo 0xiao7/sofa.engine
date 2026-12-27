@@ -25,3 +25,20 @@ test('homepage footer has visible trust, payment, invoice, and refund informatio
   assert.match(footer, /統一編號以電子發票資訊為準/);
   assert.match(footer, /hi@sofaengine\.org/);
 });
+
+test('plan comparison states shared paid benefits once and preserves free versus paid boundaries', () => {
+  assert.equal((index.match(/class="paid-common"/g) || []).length, 1);
+  const pricing = index.match(/<section class="pricing"[\s\S]*?<!-- ============ FAQ/)?.[0] || '';
+  assert.match(pricing, /免費版不包含紀錄保存與 SRS 排程/);
+  assert.match(pricing, /所選方案有效期間內/);
+  assert.match(pricing, /30 日 · 不自動續扣/);
+  assert.match(pricing, /90 日 · 平均 NT\$11／日/);
+  assert.match(pricing, /使用到考後緩衝日/);
+  assert.equal((pricing.match(/完整答題紀錄、弱點分析與錯題重練/g) || []).length, 1);
+  assert.doesNotMatch(index, /class="manifesto"|就會抵達/);
+  const final = index.match(/<section class="final"[\s\S]*?<\/section>/)?.[0] || '';
+  assert.equal((final.match(/class="btn btn-primary"/g) || []).length, 1);
+  assert.match(final, /href="#pricing"/);
+  assert.match(final, /href="terms\.html#refund"/);
+  assert.doesNotMatch(final, /class="feats"|跨裝置接續|SRS/);
+});
