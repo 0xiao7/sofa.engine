@@ -75,10 +75,29 @@ test('official sync detail escapes text, preserves full originals in collapsed d
   assert.equal((html.match(/共同/g) || []).length, 2, 'unchanged text appears only in the two full originals');
   assert.equal((html.match(/<details>/g) || []).length, 2);
   assert.doesNotMatch(html, /<details open/);
-  assert.match(html, /解析待核對/);
+  assert.match(html, /考題待複核/);
   assert.match(html, /https:\/\/law\.moj\.gov\.tw/);
   assert.match(html, /rel="noopener noreferrer"/);
   assert.match(read('law-updates.html'), /\.law-text\{white-space:pre-wrap;overflow-wrap:anywhere/);
+});
+
+test('scoped section approval never upgrades exam review or labels all analysis pending', () => {
+  const record = { id: 'same-official-version', law: '所得稅法', section: '第17條',
+    status: 'official_synced', examReviewStatus: 'needs_review',
+    analysis_review_status: 'approved', analysis_review_scope: 'sections1..6',
+    impact: 'watch', examCategories: ['記帳士'], sourceLabel: '官方來源',
+    sourceUrl: 'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340003',
+    changeBefore: '舊原文', changeAfter: '新原文' };
+  const page = loadInlinePageScript([record]);
+  const card = page.recordCard(record);
+  const detail = page.officialSyncDetail(record);
+  assert.match(card, /官方原文已同步/);
+  assert.match(card, /考題待複核/);
+  assert.match(detail, /考題與考試適用仍待覆核；條文解析狀態請以各條文頁為準/);
+  assert.doesNotMatch(card + detail, /考題解析待複核|解析待核對|題目與解析仍待覆核|整體已核准/);
+  assert.equal(record.status, 'official_synced');
+  assert.equal(record.examReviewStatus, 'needs_review');
+  assert.equal(page.document.getElementById('reviewCount').textContent, 1);
 });
 
 test('official diff has bounded work and explicit fallback instead of guessing changes', () => {
