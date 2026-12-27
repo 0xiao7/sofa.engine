@@ -28,6 +28,7 @@ test('homepage footer has visible trust, payment, invoice, and refund informatio
 
 test('plan comparison states shared paid benefits once and preserves free versus paid boundaries', () => {
   assert.equal((index.match(/class="paid-common"/g) || []).length, 1);
+  assert.ok(index.indexOf('class="paid-common"') < index.indexOf('class="price-grid'), 'paid value is explained before choosing a price or period');
   const pricing = index.match(/<section class="pricing"[\s\S]*?<!-- ============ FAQ/)?.[0] || '';
   assert.match(pricing, /免費版不包含紀錄保存與 SRS 排程/);
   assert.match(pricing, /所選方案有效期間內/);
