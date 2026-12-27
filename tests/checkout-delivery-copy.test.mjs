@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../checkout.html',import.meta.url),'utf8');
 test('checkout explains first purchase and renewal without mailbox timing promises',()=>{
- assert.match(source,/付款驗證後會嘗試寄送登入資料/);
+ assert.match(source,/付款確認後，登入資料會寄到這個信箱/);
  assert.match(source,/續費沿用原序號/);
  assert.match(source,/未收到請檢查垃圾郵件/);
  assert.match(source,/hi@sofaengine\.org/);
