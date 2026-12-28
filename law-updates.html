@@ -436,7 +436,8 @@ h1{
 @media (max-width:620px){
   main{width:min(100% - 24px,1180px);padding-top:18px}
   .topbar{padding:12px}
-  .summary{grid-template-columns:1fr}
+  .summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .stat{min-height:90px;padding:12px}
   .filter-row{grid-template-columns:1fr}
   .filter-label{padding-top:0}
   .card-top{display:grid}
@@ -469,6 +470,7 @@ h1{
   </section>
   <p id="feedStatus" role="status" aria-live="polite">正在取得更新紀錄…</p>
   <p id="monitorSummary"></p>
+  <button id="retryFeed" class="detail-btn" type="button" hidden>重新取得更新紀錄</button>
 
   <section class="summary" aria-label="更新摘要">
     <div class="stat">
@@ -533,7 +535,7 @@ h1{
   </div>
 </div>
 
-<script src="law-updates-data.js"></script>
+<script src="law-updates-data.js?v=20261228"></script>
 <script>
 let data = window.SOFA_LAW_UPDATES || { lastChecked: null, method: [], records: [], feedStatus: 'loading' };
 const state = { exam: 'all', impact: 'all', status: 'all' };
@@ -590,6 +592,8 @@ function setSummary(records) {
     unavailable: '目前無法確認最新更新，請先查看官方原文。這不代表沒有修法。'
   };
   document.getElementById('feedStatus').textContent = messages[data.feedStatus] || messages.unavailable;
+  document.getElementById('retryFeed').hidden = data.feedStatus !== 'unavailable';
+  document.getElementById('retryFeed').disabled = data.feedStatus === 'loading';
   const monitor = data.monitor || {};
   document.getElementById('monitorSummary').textContent = available
     ? `追蹤 ${monitor.tracked ?? '未確認'} 部／最近成功檢查 ${monitor.succeeded ?? '未確認'} 部；未完成 ${Number(monitor.failed || 0) + Number(monitor.missingIdentity || 0)} 部。下次檢查：${monitor.nextRunDate || '待確認'}。`
@@ -753,6 +757,10 @@ function closeDetail() {
 
 function renderRecords(records) {
   const list = document.getElementById('records');
+  if (data.feedStatus === 'loading') {
+    list.innerHTML = '<div class="empty" role="status">正在取得更新紀錄…</div>';
+    return;
+  }
   const visible = filteredRecords(sortRecords(records));
   if (!visible.length) {
     const known = ['ok', 'partial'].includes(data.feedStatus);
@@ -775,6 +783,17 @@ function render() {
   renderMethod();
 }
 
+let retrying = false;
+async function retryFeed() {
+  if (retrying || typeof window.loadSoFaLawUpdates !== 'function') return;
+  retrying = true;
+  data = { feedStatus: 'loading', lastChecked: null, records: [], method: [] };
+  render();
+  try { data = await window.loadSoFaLawUpdates(); }
+  catch (_) { data = { feedStatus: 'unavailable', lastChecked: null, records: [], method: [] }; }
+  finally { retrying = false; render(); }
+}
+document.getElementById('retryFeed').addEventListener('click', retryFeed);
 document.getElementById('detailClose').addEventListener('click', closeDetail);
 document.getElementById('detailDialog').addEventListener('click', (event) => {
   if (event.target.id === 'detailDialog') closeDetail();

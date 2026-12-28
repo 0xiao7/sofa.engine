@@ -141,35 +141,41 @@
     `;
   }
 
+  let modalOpener = null;
+  function renderModalOptions(query = '') {
+    const body = modalEl.querySelector('#cwModalBody');
+    const sections = [...(window.SECTIONS || [])];
+    const nodes = window.SEC_NODES || {};
+    const excluded = new Set(plannerSelected);
+    const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    const preferred = TARGET_TO_NODE[new URLSearchParams(window.location.search).get('target')] || 'n72';
+    const preferredSection = sections.find(sec => (nodes[sec] || []).some(n => n.id === preferred));
+    if (preferredSection) sections.splice(0, 0, ...sections.splice(sections.indexOf(preferredSection), 1));
+    let html = '';
+    for (const sec of sections) {
+      const items = (nodes[sec] || []).filter(n => !excluded.has(n.id) && words.every(word => (sec + ' ' + n.name).toLocaleLowerCase().includes(word)));
+      items.sort((a, b) => Number(b.id === preferred) - Number(a.id === preferred));
+      if (!items.length) continue;
+      const opts = items.map(item => `<button class="modal-option" data-cw-action="pick" data-cw-nid="${escapeAttr(item.id)}" type="button">${escapeAttr(item.name)}</button>`).join('');
+      html += `<div class="modal-section"><div class="modal-section-title">${escapeAttr(sec)}</div><div class="modal-options">${opts}</div></div>`;
+    }
+    body.innerHTML = html || '<p role="status">找不到符合的職能或考試，請換個關鍵字。</p>';
+  }
+
   function openModal() {
     if (!modalEl) return;
-    const body = modalEl.querySelector('#cwModalBody');
-    const SECTIONS = window.SECTIONS || [];
-    const SEC_NODES = window.SEC_NODES || {};
-    const SEC_EMOJI = window.SEC_EMOJI || {};
-    const exSet = new Set(plannerSelected);
-    let html = '';
-    for (const sec of SECTIONS) {
-      const items = (SEC_NODES[sec] || []).filter(n => !exSet.has(n.id));
-      if (items.length === 0) continue;
-      const emoji = SEC_EMOJI[sec] || '📁';
-      let opts = '';
-      for (const item of items) {
-        opts += `<button class="modal-option" data-cw-action="pick" data-cw-nid="${escapeAttr(item.id)}" type="button">${item.name}</button>`;
-      }
-      html += `
-        <div class="modal-section">
-          <div class="modal-section-title">${emoji} ${sec}</div>
-          <div class="modal-options">${opts}</div>
-        </div>
-      `;
-    }
-    body.innerHTML = html;
+    modalOpener = document.activeElement;
+    const search = modalEl.querySelector('#cwModalSearch');
+    search.value = '';
+    renderModalOptions();
     modalEl.classList.add('active');
+    search.focus();
   }
 
   function closeModal() {
-    if (modalEl) modalEl.classList.remove('active');
+    if (!modalEl?.classList.contains('active')) return;
+    modalEl.classList.remove('active');
+    modalOpener?.focus();
   }
 
   function addChip(nid) {
@@ -250,12 +256,13 @@
         <div id="cwPlannerActions"></div>
         <div id="cwPlannerResult"></div>
       </section>
-      <div id="cwModalOverlay" class="modal-overlay" role="dialog" aria-modal="true">
+      <div id="cwModalOverlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="cwModalTitle">
         <div class="modal-box">
           <div class="modal-header">
-            <div class="modal-title">選擇職能</div>
+            <div class="modal-title" id="cwModalTitle">選擇職能</div>
             <button class="modal-close" data-cw-action="close" type="button" aria-label="關閉">×</button>
           </div>
+          <label class="modal-search" for="cwModalSearch">搜尋職能或考試<input id="cwModalSearch" type="search" placeholder="例如：記帳士、財稅" autocomplete="off"></label>
           <div id="cwModalBody" class="modal-body"></div>
         </div>
       </div>
@@ -265,6 +272,15 @@
     modalEl = mountEl.querySelector('#cwModalOverlay');
     modalEl.querySelector('.modal-close').addEventListener('click', closeModal);
     modalEl.addEventListener('click', onModalBgClick);
+    modalEl.querySelector('#cwModalSearch').addEventListener('input', event => renderModalOptions(event.target.value));
+    modalEl.addEventListener('keydown', event => {
+      if (event.key === 'Escape') { event.preventDefault(); closeModal(); }
+      if (event.key !== 'Tab') return;
+      const controls = [...modalEl.querySelectorAll('button,input')].filter(el => !el.disabled && el.getClientRects().length);
+      const first = controls[0], last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
     mountEl.addEventListener('click', onWidgetClick);
     document.body.addEventListener('click', onTapAccordion);
 

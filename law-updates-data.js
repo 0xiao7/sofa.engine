@@ -3,7 +3,8 @@ window.SOFA_LAW_UPDATES = {
   schemaVersion: 1, feedStatus: 'loading', lastChecked: null,
   monitor: {}, method: [], records: []
 };
-window.SOFA_LAW_UPDATES_READY = (async () => {
+window.loadSoFaLawUpdates = async function () {
+  window.SOFA_LAW_UPDATES = { schemaVersion: 1, feedStatus: 'loading', lastChecked: null, monitor: {}, method: [], records: [] };
   if (typeof fetch !== 'function') {
     window.SOFA_LAW_UPDATES.feedStatus = 'unavailable';
     return window.SOFA_LAW_UPDATES;
@@ -29,4 +30,5 @@ window.SOFA_LAW_UPDATES_READY = (async () => {
     clearTimeout(timer);
   }
   return window.SOFA_LAW_UPDATES;
-})();
+};
+window.SOFA_LAW_UPDATES_READY = window.loadSoFaLawUpdates();

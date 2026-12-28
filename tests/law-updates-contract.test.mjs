@@ -255,3 +255,23 @@ test('sitemap exposes law updates but not internal law monitor', () => {
 test('internal law monitor is not published from the public site root', () => {
   assert.equal(existsSync(new URL('law-monitor.html', root)), false);
 });
+
+test('loading and unavailable feeds have distinct record states and retry visibility', () => {
+  const page = loadInlinePageScript();
+  vm.runInNewContext("data = { feedStatus: 'loading', records: [] }; render();", page);
+  assert.match(page.document.getElementById('records').innerHTML, /正在取得/);
+  assert.doesNotMatch(page.document.getElementById('records').innerHTML, /尚未取得|稍後再試|沒有符合/);
+  assert.equal(page.document.getElementById('retryFeed').hidden, true);
+  vm.runInNewContext("data = { feedStatus: 'unavailable', records: [] }; render();", page);
+  assert.equal(page.document.getElementById('retryFeed').hidden, false);
+  assert.match(page.document.getElementById('records').innerHTML, /尚未取得/);
+});
+
+test('retry replaces unavailable state with the returned public feed without inventing counts', async () => {
+  const page = loadInlinePageScript();
+  page.window.loadSoFaLawUpdates = async () => ({feedStatus:'partial',lastChecked:'2026-12-28',records:[],method:[],monitor:{tracked:33,succeeded:31,failed:2}});
+  await page.retryFeed();
+  assert.equal(page.document.getElementById('lastChecked').textContent,'2026-12-28');
+  assert.equal(page.document.getElementById('totalCount').textContent,0);
+  assert.equal(page.document.getElementById('retryFeed').hidden,true);
+});
