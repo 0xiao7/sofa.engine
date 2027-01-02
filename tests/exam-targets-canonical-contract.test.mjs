@@ -72,3 +72,27 @@ test('dashboard login index and share consume the shared catalog without exam da
     }
   }
 });
+
+
+test('login persists URL exam context without a decorative countdown and keeps its settings handoff', () => {
+  const html = fs.readFileSync('login.html', 'utf8');
+  const init = html.match(/function preserveLoginExamTarget\(\)\{[\s\S]*?\n\}\npreserveLoginExamTarget\(\);/);
+  assert.ok(init, 'login must initialize canonical preference before query-token cleanup');
+  assert.ok(html.indexOf(init[0]) < html.indexOf('(async function autoLoginFromMagicToken'));
+  for(const search of ['?target=realestate','?exam_target=n83','?exam=real_estate_broker']) {
+    const { api, values } = catalog(search);
+    vm.runInNewContext(init[0], {window:{SoFaExamTargets:api}});
+    for(const key of ['sofa_exam_target','sofa_exam_key','sofa.target','sofa.dash.exam.pick']) {
+      assert.equal(values.get(key), 'real_estate_broker');
+    }
+  }
+  const { api, values } = catalog('?target=not-a-real-exam');
+  vm.runInNewContext(init[0], {window:{SoFaExamTargets:api}});
+  assert.equal(values.size, 0);
+  const handoff=html.match(/function dashboardTargetAfterLogin\(\) \{[\s\S]*?\n\}/)[0];
+  for(const hash of ['#srs-settings','#unexpected','']) {
+    const target=vm.runInNewContext(handoff+'; dashboardTargetAfterLogin()', {loginTargetHash:hash});
+    assert.equal(target,hash==='#srs-settings'?'dashboard.html#srs-settings':'dashboard.html');
+  }
+  assert.doesNotMatch(html,/id="auth-exam-days"|renderCountdown\(/);
+});

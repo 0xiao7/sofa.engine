@@ -2757,6 +2757,7 @@ async function loadQuiz(){
       }
     }
     let pickedPageId='';
+    let consumeUrlArticleDrill=false;
     if(!_pastExamMode && activeWrongReview){
       pickedPageId=options.pickedPageId || await pickWrongReviewPageId();
       law='';
@@ -2807,16 +2808,14 @@ async function loadQuiz(){
       if(!_articleDrillConsumed){
         url=`${API}/api/quiz?page_id=${encodeURIComponent(urlPageId)}`;
         pickedPageId=urlPageId;
-        _articleDrillConsumed = true;
-        _clearUrlArticleDrillInput();
+        consumeUrlArticleDrill = true;
       } else {
         url=law?`${API}/api/quiz?law=${encodeURIComponent(law)}`:`${API}/api/quiz`;
       }
     } else if(urlArticle && _shouldUseUrlArticleDrill()){
       url=`${API}/api/quiz?page_id=${encodeURIComponent(urlArticle.id)}`;
       pickedPageId=urlArticle.id;
-      _articleDrillConsumed = true;
-      _clearUrlArticleDrillInput();
+      consumeUrlArticleDrill = true;
     } else if(artNum && law && _artCache[law]){
       const match=cachedArticles.find(a=>{const m=(a.title||'').match(/第(\d+(?:之\d+)?)條/);return m&&m[1]===artNum;});
       url = match ? `${API}/api/quiz?page_id=${encodeURIComponent(match.id)}` : (law?`${API}/api/quiz?law=${encodeURIComponent(law)}`:`${API}/api/quiz`);
@@ -2854,6 +2853,10 @@ async function loadQuiz(){
       document.getElementById('questionBox').textContent=formatQuizLoadErrorMessage(reason);
       document.getElementById('questionBox').style.opacity='1';
       return;
+    }
+    if(consumeUrlArticleDrill){
+      _articleDrillConsumed = true;
+      _clearUrlArticleDrillInput();
     }
     total++; currentQuestionNum=total;
     sessionHistory.push({num:total, correct:null, flagged:false, law:'', title:'', data:null, selectedIndex:null, correctIndex:null});
