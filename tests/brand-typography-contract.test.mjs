@@ -32,7 +32,7 @@ test('login has the same Chinese-control typography guard as shared pages', () =
   assert.match(loginHtml, /Chinese-facing controls stay on the Songti-first brand stack/);
   assert.match(loginHtml, /:where\(a,button,select,textarea\)\{[\s\S]*font-family:var\(--sans\)!important/);
   assert.match(loginHtml, /:where\(\.auth-brand,\.mobile-brand \.b\)\{[\s\S]*font-family:var\(--sans\)!important/);
-  assert.match(loginHtml, /:where\(kbd,code,pre,\.mono,\.auth-hero \.eb[\s\S]*\.serial-wrap input[\s\S]*font-family:var\(--mono\)!important/);
+  assert.match(loginHtml, /:where\(kbd,code,pre,\.mono,[^)]*\.serial-prefix,\.serial-wrap input,[^)]*\)\{\s*font-family:var\(--mono\)!important/);
   assert.match(loginHtml, /\.auth-brand \{[\s\S]*min-height:44px/);
   assert.match(loginHtml, /\.auth-brand \{[\s\S]*min-width:44px/);
   assert.match(loginHtml, /\.mobile-brand \.b \{[\s\S]*min-height:44px/);

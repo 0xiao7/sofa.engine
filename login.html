@@ -682,11 +682,18 @@ html.ios-reader-app [data-ios-reader-hide] { display: none !important; }
   </div>
 </main>
 
+<script src="exam-targets.js?v=20260713-exam-future-only"></script>
 <script>
 const API = 'https://sofa-engine-api.onrender.com';
 const DEFAULT_HINT = '序號格式 SOFA-XXXX-XXXX · 購買時寄到信箱';
 const STUDY_LOCAL_KEY = 'sofa.study.localPlan.v1';
 const STUDY_AFTER_LOGIN_SYNC_KEY = 'sofa.study.afterLoginSync.v1';
+
+// Persist canonical URL exam context before magic login removes its query string.
+function preserveLoginExamTarget(){
+  if(window.SoFaExamTargets) window.SoFaExamTargets.resolveTarget();
+}
+preserveLoginExamTarget();
 
 function isIOSReaderApp(){
   const params = new URLSearchParams(location.search || '');
