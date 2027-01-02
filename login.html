@@ -771,7 +771,8 @@ html.ios-reader-app [data-ios-reader-hide] { display: none !important; }
     <button class="auth-cta" id="btn" type="submit">
       用序號登入 <span class="arrow">→</span>
     </button>
-    <div class="error" id="err"></div>
+    <div class="error" id="err" role="alert" aria-live="polite"></div>
+    <p class="hint" data-ios-reader-hide>已付款卻未收到序號？請先查垃圾郵件，勿重複購買。<a href="mailto:hi@sofaengine.org?subject=SoFa%20付款後未收到序號">聯絡客服</a>時附購買信箱、付款日期與訂單編號；不需提供完整序號或信用卡資料。</p>
 
     <div class="auth-hint">
       <div class="line-tip">
@@ -966,8 +967,19 @@ async function doLogin() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ serial }),
     });
-    const data = await res.json();
-    if (!res.ok) { showErr(data.detail || '序號無效，請確認後再試'); return; }
+    let data = null;
+    try { data = await res.json(); } catch { /* A gateway may return HTML. */ }
+    if (!res.ok) {
+      if (res.status === 429) showErr('嘗試次數過多，請稍候再登入。');
+      else if (res.status >= 500) showErr('登入服務暫時無法使用，請稍後重試；不需重新購買序號。');
+      else showErr(typeof data?.detail === 'string' ? data.detail : '序號無法驗證，請確認後再試；仍有問題請聯絡客服。');
+      return;
+    }
+    if (!data || data.ok !== true || typeof data.uid !== 'string' || !data.uid.trim() ||
+        typeof data.token !== 'string' || !data.token.trim()) {
+      showErr('登入服務回應不完整，請稍後重試；不需重新購買序號。');
+      return;
+    }
     localStorage.setItem('sofa_uid', data.uid);
     if (data.token) localStorage.setItem('sofa_token', data.token);
     if (data.access_policy) localStorage.setItem('sofa_access_policy', JSON.stringify(data.access_policy));
