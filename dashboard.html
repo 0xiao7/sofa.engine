@@ -8180,10 +8180,10 @@ function _readArticle(btn, text) {
       // 到期只降級付費能力；會員中心、身份與既有資料保持可用。
 
       // Email
-      if(profile.email){
+      if(memberCardProfile.email){
         var emailRow = document.getElementById('mc-email-row');
         if(emailRow) emailRow.style.display = '';
-        setText('mc-email', profile.email);
+        setText('mc-email', memberCardProfile.email);
       }
 
       // 同步更新 topbar 名稱（textContent 防 XSS）
@@ -8193,8 +8193,8 @@ function _readArticle(btn, text) {
       if(greetEl) greetEl.textContent = name;
 
       // 套用個人考科偏好
-      if(profile.exam_key && typeof applyExamFilter === 'function'){
-        var canonicalProfileExam = window.SoFaExamTargets ? window.SoFaExamTargets.normalizeTargetKey(profile.exam_key) : profile.exam_key;
+      if(memberCardProfile.exam_key && typeof applyExamFilter === 'function'){
+        var canonicalProfileExam = window.SoFaExamTargets ? window.SoFaExamTargets.normalizeTargetKey(memberCardProfile.exam_key) : memberCardProfile.exam_key;
         try { localStorage.setItem('sofa_exam_key', canonicalProfileExam); } catch(e) {}
         applyExamFilter(canonicalProfileExam);
       } else if(typeof renderExamGoalState === 'function') {
