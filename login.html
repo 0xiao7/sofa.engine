@@ -468,6 +468,9 @@ body {
   color: rgba(31,56,72,.55);
   line-height: 1.6;
 }
+.payment-recovery { margin: 12px 0 0; font-size: 14px; line-height: 1.8; color: rgba(245,240,234,.78); }
+.payment-recovery a { color: var(--apricot); text-underline-offset: 3px; }
+.payment-recovery a:focus-visible { outline: 2px solid var(--apricot); outline-offset: 3px; }
 .serial-card .hint.err { color: var(--bad); font-weight: 600; }
 
 /* CTA — navy primary, apricot accent. Steady & grown-up. */
@@ -772,7 +775,7 @@ html.ios-reader-app [data-ios-reader-hide] { display: none !important; }
       用序號登入 <span class="arrow">→</span>
     </button>
     <div class="error" id="err" role="alert" aria-live="polite"></div>
-    <p class="hint" data-ios-reader-hide>已付款卻未收到序號？請先查垃圾郵件，勿重複購買。<a href="mailto:hi@sofaengine.org?subject=SoFa%20付款後未收到序號">聯絡客服</a>時附購買信箱、付款日期與訂單編號；不需提供完整序號或信用卡資料。</p>
+    <p class="hint payment-recovery" data-ios-reader-hide>已付款卻未收到序號？請先查垃圾郵件，勿重複購買。<a href="mailto:hi@sofaengine.org?subject=SoFa%20付款後未收到序號">聯絡客服</a>時附購買信箱、付款日期與訂單編號；不需提供完整序號或信用卡資料。</p>
 
     <div class="auth-hint">
       <div class="line-tip">
@@ -922,16 +925,27 @@ function normalizeSerialQueryValue(value) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token: magicToken }),
     });
-    var data = await res.json();
+    var data = null;
+    try { data = await res.json(); } catch { /* A gateway may return HTML. */ }
     if(!res.ok){
-      showErr(data.detail || '連結已失效，請從 LINE 重新取得');
+      showErr(res.status === 429 ? '嘗試次數過多，請稍候再登入。'
+        : res.status >= 500 ? '登入服務暫時無法使用，請稍後重試或改用序號登入；不需重新購買。'
+        : typeof data?.detail === 'string' ? data.detail : '連結已失效，請改用序號登入');
+      btn.disabled = false;
+      btn.innerHTML = '進入會員中心 →';
+      return;
+    }
+    if (!data || data.ok !== true || typeof data.uid !== 'string' || !data.uid.trim() ||
+        typeof data.token !== 'string' || !data.token.trim()) {
+      showErr('登入服務回應不完整，請稍後重試或改用序號登入；不需重新購買。');
       btn.disabled = false;
       btn.innerHTML = '進入會員中心 →';
       return;
     }
     localStorage.setItem('sofa_uid', data.uid);
     if(data.token) localStorage.setItem('sofa_token', data.token);
-    if(data.access_policy) localStorage.setItem('sofa_access_policy', JSON.stringify(data.access_policy));
+    if(data.access_policy && typeof data.access_policy === 'object' && !Array.isArray(data.access_policy)) localStorage.setItem('sofa_access_policy', JSON.stringify(data.access_policy));
+    else localStorage.removeItem('sofa_access_policy');
     if(window.sofaTrack) sofaTrack('serial_verify_success', { method: 'magic' });
     markStudyLocalProgressForLogin();
     // 清掉 URL 上的 token 避免被分享 / 留在瀏覽紀錄
@@ -982,7 +996,8 @@ async function doLogin() {
     }
     localStorage.setItem('sofa_uid', data.uid);
     if (data.token) localStorage.setItem('sofa_token', data.token);
-    if (data.access_policy) localStorage.setItem('sofa_access_policy', JSON.stringify(data.access_policy));
+    if (data.access_policy && typeof data.access_policy === 'object' && !Array.isArray(data.access_policy)) localStorage.setItem('sofa_access_policy', JSON.stringify(data.access_policy));
+    else localStorage.removeItem('sofa_access_policy');
     if(window.sofaTrack) sofaTrack('serial_verify_success', { method: 'serial' });
     markStudyLocalProgressForLogin();
     window.location.href = dashboardTargetAfterLogin();

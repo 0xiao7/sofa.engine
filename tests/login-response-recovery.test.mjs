@@ -10,7 +10,7 @@ async function login(response) {
   const c = {
     serialEl: { value: 'ABCDEFGH' }, errEl: { classList: { remove() {} } },
     hintEl: {}, btn: { innerHTML: '登入', disabled: false }, API: 'https://example.invalid',
-    fetch: async () => response, localStorage: { setItem: (k,v) => saved.set(k,v) },
+    fetch: async () => response, localStorage: { setItem: (k,v) => saved.set(k,v), removeItem: k => saved.delete(k) },
     showErr: m => errors.push(m), markStudyLocalProgressForLogin() {},
     dashboardTargetAfterLogin: () => 'dashboard.html', window: { location: {} }
   };
