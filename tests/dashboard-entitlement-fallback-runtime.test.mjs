@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 const html = readFileSync(new URL('../dashboard.html', import.meta.url), 'utf8');
-const helper = html.slice(html.indexOf('  function profileFromEntitlementData('), html.indexOf('  function renderDashboardLoadingFallbacks('));
+const helper = html.slice(html.indexOf('function memberExpiryPresentation('),html.indexOf('function _serialLast4(')) + html.slice(html.indexOf('  function profileFromEntitlementData('), html.indexOf('  function renderDashboardLoadingFallbacks('));
 const start = html.indexOf('    // ── 會員卡 ──');
 const render = html.slice(start, html.indexOf('    // ── 啟用日', start));
 function run(profile, entitlement) {

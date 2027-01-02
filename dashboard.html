@@ -2609,6 +2609,8 @@
     content:"";width:6px;height:6px;background:var(--good);border-radius:50%;
     box-shadow:0 0 0 3px rgba(159,184,159,.2);
   }
+  .mc-status.inactive{color:var(--peach);letter-spacing:.04em;}
+  .mc-status.inactive::before{background:currentColor;box-shadow:none;}
   .mc-name{
     margin-top:22px;
     font-family:var(--serif);font-weight:500;font-size:36px;
@@ -4234,7 +4236,7 @@ function _currentExamTrack(){
         </div>
         <div class="cd-foot" id="cd-foot" onclick="cycleExam()" title="點擊切換考科">
           <span id="cd-exam-name">記帳士</span>
-          <b id="cd-exam-date">2026 / 11 / 14</b>
+          <b id="cd-exam-date">未確認</b>
         </div>
       </div>
       <button class="cd-restore" id="cdRestore" onclick="showCountdown()">+ 顯示考試倒數</button>
@@ -4796,7 +4798,7 @@ function _currentExamTrack(){
                 <button class="mc-nick-save" onclick="saveNickname()">儲存</button>
                 <button class="mc-nick-cancel" onclick="cancelNickname()">取消</button>
               </div>
-              <div class="mc-target is-unset" onclick="toggleExamPicker()" title="點擊設定考科目標" style="cursor:pointer">目標 · <span id="mc-exam-target">尚未設定</span><span id="mc-target-year-wrap" style="display:none"> · 國考 <span class="yr">2026</span></span> <span style="font-size:10px;opacity:.5">✏</span></div>
+              <div class="mc-target is-unset" onclick="toggleExamPicker()" title="點擊設定考科目標" style="cursor:pointer">目標 · <span id="mc-exam-target">尚未設定</span><span id="mc-target-year-wrap" style="display:none"> · 國考 <span class="yr"></span></span> <span style="font-size:10px;opacity:.5">✏</span></div>
               <div class="mc-goal-nudge on" id="mc-goal-nudge">
                 <span>設定考試目標後，倒數與練習提醒會更準。</span>
                 <button type="button" onclick="toggleExamPicker()">設定目標</button>
@@ -4832,7 +4834,7 @@ function _currentExamTrack(){
               <div class="mc-renewal-nudge" id="mc-renewal-nudge">
                 <div class="mc-renewal-copy">
                   <b id="mc-renewal-title">快到期了</b>
-                  保留弱點分析、今日複習和會員期限明細，續用後會接著現在的進度算。
+                  續訂請沿用原帳號，保留弱點分析、今日複習和會員期限明細。
                 </div>
                 <a class="mc-renewal-cta" href="pricing.html?utm_source=dashboard&utm_medium=member_card&utm_campaign=renewal_pricing">續用方案</a>
               </div>
@@ -5296,20 +5298,29 @@ function applyDashboardAccessPolicy(policy){
   document.body.classList.toggle('signed-in-free', !!signedInFree);
   document.documentElement.dataset.accessTier = policy.tier || 'anonymous';
   applyPaidFeatureLocks(policy);
-  if(!signedInFree) return;
   var strip = document.getElementById('free-retention-strip');
+  if(!signedInFree){
+    document.body.classList.remove('free-retention-on');
+    if(strip) strip.classList.remove('on');
+    return;
+  }
   var kicker = document.getElementById('free-retention-kicker');
   var copy = document.getElementById('free-retention-text');
   var primary = document.getElementById('free-retention-login');
   var secondary = document.getElementById('free-retention-pricing');
   document.body.classList.add('free-retention-on');
   if(strip) strip.classList.add('on');
-  if(kicker) kicker.textContent = policy.state === 'expired_serial' ? 'SIGNED IN · EXPIRED' : (policy.state === 'invalid_entitlement' ? 'SIGNED IN · CHECKING' : 'SIGNED IN · FREE');
-  if(copy) copy.textContent = policy.state === 'invalid_entitlement'
-    ? '帳號與紀錄完整保留；方案期限需要確認。查法條、基本練習與每日一題仍可用，進階功能暫時鎖定。'
-    : '方案已到期；帳號與紀錄完整保留。查法條、基本練習與每日一題仍可用，進階功能會在原位置顯示鎖定。';
+  var checking = policy.state === 'invalid_entitlement';
+  var expired = policy.state === 'expired_serial';
+  if(kicker) kicker.textContent = checking ? '方案待確認' : (expired ? '方案到期' : '免費會員');
+  if(copy){
+    if(checking) copy.textContent = '方案期限需要確認。已付款請先查看期限明細，無須重複購買。';
+    else if(expired) copy.textContent = '方案已到期；帳號與紀錄完整保留。查法條、基本練習與每日一題仍可用，進階功能會在原位置顯示鎖定。';
+    else copy.textContent = '你可以查法條、基本練習與每日一題，學習紀錄會保留在帳號中。';
+  }
   if(primary){
-    primary.textContent = '續訂完整功能';
+    primary.style.display = checking || isIOSReaderApp() ? 'none' : '';
+    primary.textContent = expired ? '續訂完整功能' : '查看方案';
     primary.href = 'pricing.html?utm_source=dashboard&utm_medium=signed_in_free&utm_campaign=renew_pricing';
   }
   if(secondary){
@@ -5318,7 +5329,7 @@ function applyDashboardAccessPolicy(policy){
     secondary.onclick = function(event){ event.preventDefault(); openEntitlementPanel(); };
   }
   var pill = document.querySelector('.user-pill');
-  if(pill) pill.innerHTML = '<span class="live"></span>免費會員';
+  if(pill) pill.innerHTML = '<span class="live"></span>' + (checking ? '方案待確認' : '免費會員');
 }
 function isIOSReaderApp(){try{return !!(window.Capacitor&&Capacitor.getPlatform&&Capacitor.getPlatform()==='ios');}catch(e){return false;}}
 if(isIOSReaderApp()) document.documentElement.classList.add('ios-reader-app');
@@ -8047,31 +8058,18 @@ function _readArticle(btn, text) {
     return s.slice(0,10).replace(/-/g,'.');
   }
 
-  function daysUntilExpiry(expire){
-    if(!expire) return null;
-    var raw = String(expire).slice(0,10);
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
-    var today = new Date();
-    today.setHours(0,0,0,0);
-    var end = new Date(raw + 'T00:00:00');
-    if(isNaN(end.getTime())) return null;
-    end.setHours(0,0,0,0);
-    return Math.ceil((end.getTime() - today.getTime()) / 86400000);
-  }
-
-  function renderMembershipRenewalNudge(profile, isExpired){
+  function renderMembershipRenewalNudge(profile, isExpired, daysLeft){
     var box = document.getElementById('mc-renewal-nudge');
     var title = document.getElementById('mc-renewal-title');
     if(!box || !profile) return;
     box.classList.remove('on');
     if(isIOSReaderApp()) return;
     if((profile.plan || '') === 'Admin' || isExpired) return;
-    var daysLeft = daysUntilExpiry(profile.expire || '');
     if(daysLeft === null || daysLeft < 0 || !(daysLeft <= 10)) return;
     if(title){
       title.textContent = daysLeft === 0
-        ? '今天到期，先把考前節奏留住'
-        : '還有 ' + daysLeft + ' 天到期，先把考前節奏留住';
+        ? '你的方案今天到期'
+        : '還有 ' + daysLeft + ' 天到期';
     }
     box.classList.add('on');
   }
@@ -8152,7 +8150,8 @@ function _readArticle(btn, text) {
       var plan   = memberCardProfile.plan || '';
       var expire = memberCardProfile.expire || '';
       var accessPolicy = memberCardProfile.access_policy || (entitlementRes && entitlementRes.access_policy) || {};
-      var isExpired = accessPolicy.state === 'expired_serial' || (expire && new Date(expire) < new Date());
+      var expiry = memberExpiryPresentation(plan, expire, accessPolicy);
+      var isExpired = expiry.status === 'EXPIRED';
       var entitlementOnly = !!memberCardProfile.entitlement_only;
 
       // 方案 → 代稱
@@ -8171,11 +8170,13 @@ function _readArticle(btn, text) {
       setText('mc-name-text', name);
       setText('mc-serial', entitlementOnly && serial ? ('後 4 碼 ' + serial) : (serial ? _maskSerial(serial) : '——'));
       setText('mc-plan', planBadge);
-      setText('mc-status', isExpired ? 'EXPIRED' : 'ACTIVE');
-      setText('mc-expire', expire ? fmtDate(expire) : '永久有效');
+      setText('mc-status', expiry.status);
+      var statusNode = document.getElementById('mc-status');
+      if(statusNode) statusNode.classList.toggle('inactive', expiry.status !== 'ACTIVE');
+      setText('mc-expire', expiry.label);
       setText('mc-avatar', (name || '—').charAt(0).toUpperCase());
       setText('mc-who', (name || '—').toUpperCase());
-      renderMembershipRenewalNudge(memberCardProfile, isExpired);
+      renderMembershipRenewalNudge(memberCardProfile, isExpired, expiry.days);
 
       // 到期只降級付費能力；會員中心、身份與既有資料保持可用。
 
@@ -8399,6 +8400,33 @@ function _readArticle(btn, text) {
 var _entitlementState = { profile:null, data:null, error:null };
 var _entitlementReturnFocus = null;
 
+// The API owns access. Only legacy responses need a date-based status.
+// Compare calendar days in UTC+8, including the entire Taipei expiry day.
+function memberExpiryPresentation(plan, expire, policy){
+  var state = (policy && policy.state) || '';
+  var permanent = plan === '買斷' || plan === 'lifetime' || plan === 'Admin';
+  var term = ['月費','monthly','季費','quarterly','到考日','exam','體驗','trial'].includes(plan);
+  var raw = String(expire || '').trim().slice(0,10);
+  var end = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(raw + 'T00:00:00Z') : null;
+  var valid = end && raw.slice(0,4) !== '0000' && !isNaN(end.getTime()) && end.toISOString().slice(0,10) === raw;
+  var today = Math.floor((Date.now() + 8 * 3600000) / 86400000);
+  var days = valid ? end.getTime() / 86400000 - today : null;
+  var status = 'ACTIVE';
+  if(state === 'invalid_or_revoked_serial') status = '已停用';
+  else if(state === 'invalid_entitlement') status = '未確認';
+  else if(state === 'expired_serial') status = 'EXPIRED';
+  else if(!state && !permanent){
+    if(!valid && (term || raw)) status = '未確認';
+    else if(days !== null && days < 0) status = 'EXPIRED';
+  }
+  var lifetime = permanent && status === 'ACTIVE';
+  return {
+    status: status,
+    label: lifetime ? '永久有效' : (valid ? raw.replace(/-/g,'.') : '未確認'),
+    days: lifetime || status !== 'ACTIVE' ? null : days
+  };
+}
+
 function _serialLast4(s){ return s ? String(s).slice(-4) : ''; }
 function _fmtEntDate(s){ return s ? String(s).slice(0,10).replace(/-/g,'.') : '未確認'; }
 function _escHtml(s){
@@ -8414,6 +8442,7 @@ function _entitlementData(){
     joined_date: d.joined_date || '',
     current_plan: d.current_plan || p.plan || '',
     current_expiry: d.current_expiry || p.expire || '',
+    access_policy: p.access_policy || d.access_policy || {},
     serial_suffix: d.serial_suffix || _serialLast4(p.serial || ''),
     source_status: d.source_status || 'profile_only',
     timeline: Array.isArray(d.timeline) ? d.timeline : []
@@ -8429,7 +8458,7 @@ function renderEntitlementPanel(){
   summary.innerHTML = [
     ['加入日期', _fmtEntDate(data.joined_date)],
     ['目前方案', data.current_plan || '未確認'],
-    ['目前到期日', data.current_expiry ? _fmtEntDate(data.current_expiry) : '永久有效'],
+    ['目前到期日', memberExpiryPresentation(data.current_plan, data.current_expiry, data.access_policy).label],
     ['序號後 4 碼', data.serial_suffix || '未確認']
   ].map(function(item){
     return '<div class="item"><div class="k">'+_escHtml(item[0])+'</div><div class="v">'+_escHtml(item[1])+'</div></div>';
@@ -10735,7 +10764,12 @@ function showCountdown(){
 }
 // default: hidden. Only show if user has explicitly opted in.
 try{
-  if(localStorage.getItem(CD_KEY)!=='1'){
+  if(!window.SoFaExamTargets || !window.SoFaExamTargets.listAvailable().length){
+    document.getElementById('countdown').classList.add('hidden');
+    document.getElementById('cdRestore').classList.remove('show');
+    var greeting = document.getElementById('greet-sub');
+    if(greeting) greeting.textContent = '從上次的進度繼續練習。';
+  } else if(localStorage.getItem(CD_KEY)!=='1'){
     document.getElementById('countdown').classList.add('hidden');
     document.getElementById('cdRestore').classList.add('show');
   }
@@ -10766,10 +10800,6 @@ var _EXAM_KEY_TO_NAME = {
   'all':'全部','bookkeeper':'記帳士','landadmin':'地政士',
   'real_estate_broker':'不動產','tax-admin':'財稅行政','tax-law':'財稅法務',
   'elem-admin':'初等行政','post-acc':'中華郵政'
-};
-var _EXAM_KEY_TO_YEAR = {
-  'bookkeeper':'2026','landadmin':'2026','real_estate_broker':'2026',
-  'tax-admin':'2026','tax-law':'2026','elem-admin':'2026','post-acc':'2026'
 };
 var _EXAM_NAME_TO_KEY = (function(){
   var m = {};
@@ -10818,8 +10848,10 @@ function renderExamGoalState(key){
   if(target) target.classList.toggle('is-unset', isUnset);
   if(tEl) tEl.textContent = isUnset ? '尚未設定' : (_EXAM_KEY_TO_NAME[key] || '全部');
   if(wEl) wEl.textContent = isUnset ? '尚未設定' : (_EXAM_KEY_TO_NAME[key] || '全部');
-  if(yearWrap) yearWrap.style.display = isUnset ? 'none' : '';
-  if(yrEl) yrEl.textContent = _EXAM_KEY_TO_YEAR[key] || '2026';
+  var catalog = window.SoFaExamTargets;
+  var upcoming = !isUnset && catalog && catalog.listAvailable().find(function(exam){ return exam.key === key; });
+  if(yearWrap) yearWrap.style.display = upcoming ? '' : 'none';
+  if(yrEl) yrEl.textContent = upcoming ? upcoming.examDate.slice(0,4) : '';
   if(nudge) nudge.classList.toggle('on', isUnset);
 }
 
@@ -11894,8 +11926,9 @@ ch.on('presence', { event: 'sync' }, () => {
       if(s.streak>0) bits.push('連續刷題 '+s.streak+' 天');
       if(bits.length){
         var daysSpan = gsub.querySelector('.greet-days');
-        var daysTxt = daysSpan ? daysSpan.textContent : '—';
-        gsub.innerHTML = '距離考試還有 <span class="greet-days">'+esc(daysTxt)+'</span> 天。'+esc(bits.join('，'))+'——坐下來繼續吧。';
+        var prefix = daysSpan && /^\d+$/.test(daysSpan.textContent)
+          ? '距離考試還有 <span class="greet-days">'+esc(daysSpan.textContent)+'</span> 天。' : '';
+        gsub.innerHTML = prefix + esc(bits.join('，')) + '。';
       }
     }
   }
