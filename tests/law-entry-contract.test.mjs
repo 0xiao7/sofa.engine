@@ -29,7 +29,7 @@ test('practice URL deep links can target one article without replacing the saved
   assert.match(practice, /let _practiceUrlTargetPending = !!\(practiceUrlPageIdParam\(\) \|\| \(practiceUrlLawParam\(\) && practiceUrlArticleParam\(\)\)\)/);
   assert.match(practice, /let _practiceUrlTargetResolving = false/);
   assert.match(practice, /let _skipPracticeLawPersistOnce = false/);
-  assert.match(practice, /if\(_skipPracticeLawPersistOnce\)_skipPracticeLawPersistOnce = false;\s*else localStorage\.setItem\('sofa_practice_law', this\.value\)/);
+  assert.match(practice, /if\(_skipPracticeLawPersistOnce\)_skipPracticeLawPersistOnce = false;\s*else\{[^}]*localStorage\.setItem\('sofa_practice_law', this\.value\)/);
   assert.match(practice, /const keepUrlArticle = _practiceUrlTargetPending && practiceUrlLawParam\(\) === this\.value && !!urlArt/);
   assert.match(practice, /if\(keepUrlArticle\) inp\.value = normalizePracticeArticleNo\(urlArt\)/);
 
@@ -39,19 +39,20 @@ test('practice URL deep links can target one article without replacing the saved
   assert.match(initBlock, /const _urlPracticeLaw = practiceUrlLawParam\(\)/);
   assert.match(initBlock, /_skipPracticeLawPersistOnce = true/);
   assert.match(initBlock, /artInput\.value = normalizePracticeArticleNo\(art\)/);
-  assert.match(initBlock, /loadNew\(\);\s*return/);
+  assert.match(initBlock, /if\(_practiceUrlTargetPending\) loadNew\(\)/);
 
   const loadStart = practice.indexOf('async function loadNew');
   const loadEnd = practice.indexOf('articleSections=d.sections', loadStart);
   const loadBlock = practice.slice(loadStart, loadEnd);
-  assert.match(loadBlock, /if\(_practiceUrlTargetResolving\) return/);
-  assert.match(loadBlock, /if\(_practiceUrlTargetPending\)/);
-  assert.match(loadBlock, /_practiceUrlTargetResolving = true/);
-  assert.match(loadBlock, /finally\{\s*_practiceUrlTargetPending = false;\s*_practiceUrlTargetResolving = false;\s*\}/);
-  assert.match(loadBlock, /fetch\(`\$\{API\}\/api\/article\/\$\{encodeURIComponent\(targetPid\)\}`/);
-  assert.match(loadBlock, /const match=findPracticeArticleByNo\(_artCache\[targetLaw\],targetArt\)/);
-  assert.match(loadBlock, /fetch\(`\$\{API\}\/api\/article\/\$\{encodeURIComponent\(match\.id\|\|match\.page_id\)\}`/);
-  assert.match(loadBlock, /const match=findPracticeArticleByNo\(_artCache\[law\],artNum\)/);
+  assert.match(loadBlock, /cancelPracticeArticleLoad\(\)/);
+  assert.match(loadBlock, /const urlTarget=_practiceUrlTargetPending/);
+  assert.match(loadBlock, /if\(target\)/);
+  assert.match(loadBlock, /_practiceUrlTargetResolving=true/);
+  assert.match(loadBlock, /getPracticeArticleList\(target.law,signal\)/);
+  assert.match(loadBlock, /findPracticeArticleByNo\(list,target.article\)/);
+  assert.match(loadBlock, /getPracticeArticleById\(id,signal\)/);
+  assert.match(loadBlock, /if\(version!==_practiceLoadVersion \|\| signal.aborted\) return/);
+  assert.match(loadBlock, /if\(target\)_practiceUrlTargetPending=false/);
   assert.match(practice, /if\(!_practiceUrlTargetPending\) loadNew\(\)/);
 });
 

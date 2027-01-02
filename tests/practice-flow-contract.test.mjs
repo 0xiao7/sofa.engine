@@ -22,7 +22,7 @@ function extractFunction(source, name) {
 
 test('practice session summary uses SoFa brand classes instead of bright inline styling', () => {
   const start = active.indexOf('id="session-summary"');
-  const end = active.indexOf('id="practice-share-btn"', start);
+  const end = active.indexOf('id="practice-stats-btn"', start);
   assert.ok(start >= 0 && end > start, 'session summary overlay must exist');
   const summary = active.slice(start, end);
 
@@ -55,7 +55,7 @@ test('practice session summary overlays floating practice tools', () => {
 
 test('practice session summary counters are wired to rendered metric ids', () => {
   const summaryStart = active.indexOf('id="session-summary"');
-  const summaryEnd = active.indexOf('id="practice-share-btn"', summaryStart);
+  const summaryEnd = active.indexOf('id="practice-stats-btn"', summaryStart);
   const summary = active.slice(summaryStart, summaryEnd);
   assert.match(summary, /id="ss-complete"/);
   assert.match(summary, /id="ss-attempt"/);
@@ -68,8 +68,12 @@ test('practice session summary counters are wired to rendered metric ids', () =>
   assert.doesNotMatch(active, /ss-completed/);
 });
 
-test('practice mobile share control avoids the top bar and timer corner', () => {
-  assert.match(active, /@media \(max-width:760px\)\{[\s\S]*?#practice-share-btn\{top:auto;right:auto;bottom:58px;left:14px\}/);
+test('practice share control stays inside the filter row and clear of floating tools', () => {
+  const chips = active.slice(active.indexOf('<div class="pr-chips">'), active.indexOf('<div class="pr-progress">'));
+  assert.equal(active.match(/id="practice-share-btn"/g)?.length, 1);
+  assert.match(chips, /type="button" id="practice-share-btn".*onclick="_sharePracticeSession\(this\)"/);
+  assert.match(active, /\.pr-chips #practice-share-btn\{position:static;min-height:44px/);
+  assert.doesNotMatch(active, /#practice-share-btn\{[^}]*(top|bottom):/);
   assert.match(active, /@media \(max-width:760px\)\{[\s\S]*?#session-timer,#practice-stats-btn\{display:none\}/);
 });
 
@@ -153,4 +157,14 @@ test('practice analysis nested bullets have visible hierarchy', () => {
   assert.match(active, /\.sec-text \.sec-i\{[^}]*background:rgba\(231,187,167,\.[0-9]+\)/);
   assert.match(active, /\.sec-text \.sec-i::before\{[^}]*left:11px/);
   assert.match(active, /@media \(max-width:760px\)\{[\s\S]*\.sec-text \.sec-i\{[^}]*margin:7px 0 7px 12px/);
+});
+
+test('practice guest navigation and initial stats reflect an unsigned, empty session', () => {
+  assert.match(active, /login.href='login.html';login.textContent='登入'/);
+  assert.match(active, /querySelector\('\.top-right button\.btn-out'\)\.replaceWith\(login\)/);
+  assert.match(active, /id="stat-acc">—/);
+  assert.match(active, /textContent=typeInput\.length\?acc\+'%':'—'/);
+  for (const id of ['practiceExamInput','lawSelect','artNumInput','prSubSel','ti']) {
+    assert.match(active, new RegExp('id="'+id+'" aria-label="[^"]+"'));
+  }
 });
